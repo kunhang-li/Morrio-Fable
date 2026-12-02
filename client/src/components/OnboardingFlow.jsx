@@ -1,21 +1,32 @@
 import React, { useEffect, useState } from 'react';
 import useStoryProgress from '../hooks/useStoryProgress';
 import PromptCard from './PromptCard';
-
-// TODO: Prompt completion progress bar
-// Add a visual progress bar driven by progressPercent from useStoryProgress.
-// It should display a percentage label and animate smoothly between steps.
+import OnboardingProgress from './OnboardingProgress';
+import OnboardingGuidance from './OnboardingGuidance';
 
 export default function OnboardingFlow({ userId, onComplete }) {
   const [prompts, setPrompts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { currentStep, advance, reset, progressPercent } = useStoryProgress(prompts.length);
 
+  const {
+    currentStep,
+    advance,
+    reset,
+    progressPercent
+  } = useStoryProgress(prompts.length);
 
   useEffect(() => {
     fetch('/api/prompts')
-      .then((r) => r.json())
-      .then((data) => { setPrompts(data); setLoading(false); })
+      .then((r) => {
+        if (!r.ok) {
+          throw new Error('Failed to load prompts');
+        }
+        return r.json();
+      })
+      .then((data) => {
+        setPrompts(data);
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
   }, []);
 
@@ -23,65 +34,42 @@ export default function OnboardingFlow({ userId, onComplete }) {
     reset();
   }, [prompts.length, reset]);
 
-  if (loading) return <p>Loading prompts…</p>;
-  if (!prompts.length) return <p>No prompts available.</p>;
+  if (loading) {
+    return <p>Loading prompts...</p>;
+  }
 
-  // Prevent premature completion caused by zero-based indexing.
+  if (!prompts.length) {
+    return <p>No prompts available.</p>;
+  }
+
+  // Prevent rendering beyond the final prompt.
   if (currentStep >= prompts.length) {
     return null;
   }
 
   const prompt = prompts[currentStep];
-  const completed = Math.min(currentStep, prompts.length);
-  const progress = prompts.length > 0 ? Math.round((completed / prompts.length) * 100): 0;
+
+  // Step 4 is the final prompt in the current four-step flow.
+  const isFinalStep = currentStep === prompts.length - 1;
+
   return (
     <div>
-      <p style={{ color: '#888', fontSize: 14 }}>
-        Step {currentStep + 1} of {prompts.length}
-      </p>
-      <div style={{ marginBottom: '20px' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginBottom: '8px'
-          }}
-        >
-          <span>Onboarding Progress</span>
-          <span>{progress}%</span>
-        </div>
+      <OnboardingProgress
+        currentStep={currentStep}
+        totalSteps={prompts.length}
+        progressPercent={progressPercent}
+      />
 
-        <div
-          role="progressbar"
-          aria-label="Onboarding progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-          style={{
-            width: '100%',
-            height: '10px',
-            backgroundColor: '#e5e7eb',
-            borderRadius: '5px',
-            overflow: 'hidden'
-          }}
-        >
-          <div
-            style={{
-              width: `${progress}%`,
-              height: '100%',
-              backgroundColor: '#2563eb',
-              transition: 'width 0.3s ease'
-            }}
-          />
-        </div>
-      </div>
+      {/* Guidance belongs to the onboarding flow, not PromptCard. */}
+      {isFinalStep && (
+        <OnboardingGuidance />
+      )}
+
       <PromptCard
         prompt={prompt}
         userId={userId}
-        onNext={() => {
-          advance();
-        }}
-        isLast={currentStep === prompts.length - 1}
+        onNext={advance}
+        isLast={isFinalStep}
         onComplete={onComplete}
       />
     </div>
