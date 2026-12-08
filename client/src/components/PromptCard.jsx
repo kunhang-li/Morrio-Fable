@@ -5,18 +5,42 @@ export default function PromptCard({ prompt, userId, onNext, isLast, onComplete 
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!response.trim()) return;
+  
+    if (!response.trim() || saving) return;
+  
     setSaving(true);
+  
     try {
-      await fetch('/api/stories', {
+      const result = await fetch('/api/stories', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-user-id': String(userId) },
-        body: JSON.stringify({ title: response.slice(0, 60), content: response, prompt_id: prompt.id }),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': String(userId)
+        },
+        body: JSON.stringify({
+          title: response.trim().slice(0, 60),
+          content: response,
+          prompt_id: prompt.id
+        })
       });
-    } catch (_) {}
-    setSaving(false);
-    setResponse('');
-    isLast ? onComplete && onComplete() : onNext && onNext();
+  
+      if (!result.ok) {
+        throw new Error('Failed to save story');
+      }
+  
+      setResponse('');
+  
+      if (isLast) {
+        onComplete?.();
+      } else {
+        onNext?.();
+      }
+    } catch (error) {
+      console.error('Story save failed:', error);
+      alert('Failed to save your response. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
