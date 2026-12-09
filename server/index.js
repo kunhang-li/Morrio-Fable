@@ -6,6 +6,7 @@ const path = require('path');
 const storiesRouter = require('./routes/stories');
 const promptsRouter = require('./routes/prompts');
 const usersRouter = require('./routes/users');
+const onboardingRouter = require('./routes/onboarding');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -17,6 +18,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/stories', storiesRouter);
 app.use('/api/prompts', promptsRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/onboarding', onboardingRouter);
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
