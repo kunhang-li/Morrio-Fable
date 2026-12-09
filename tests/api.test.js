@@ -163,3 +163,135 @@ describe('PATCH /api/stories/:id/draft', () => {
     expect(getRes.body.content).toBe('Original content');
   });
 });
+
+
+
+describe('Onboarding Progress API', () => {
+  const userId = '1';
+  const endpoint = '/api/onboarding/progress';
+  const { getDb, initDb } = require('../server/db/database');
+
+  beforeAll(() => {
+    const db = initDb();
+    db.close();
+  });
+
+  beforeEach(() => {
+    const db = getDb();
+    db.prepare(
+      'DELETE FROM onboarding_progress WHERE user_id = ?'
+    ).run(Number(userId));
+    db.close();
+  });
+
+  test('GET returns initial progress for a new user', async () => {
+    const res = await request(app)
+      .get(endpoint)
+      .set('x-user-id', userId);
+
+    expect(res.status).toBe(200);
+    expect(res.body.current_step).toBe(0);
+    expect(res.body.completed_steps).toEqual([]);
+  });
+
+  test('PATCH saves onboarding progress', async () => {
+    const res = await request(app)
+      .patch(endpoint)
+      .set('x-user-id', userId)
+      .send({
+        current_step: 3,
+        completed_steps: [0, 1, 2]
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.current_step).toBe(3);
+    expect(res.body.completed_steps).toEqual([0, 1, 2]);
+  });
+
+  test('GET restores Step 4 after progress is saved', async () => {
+    const saveRes = await request(app)
+      .patch(endpoint)
+      .set('x-user-id', userId)
+      .send({
+        current_step: 3,
+        completed_steps: [0, 1, 2]
+      });
+
+    expect(saveRes.status).toBe(200);
+
+    const restoreRes = await request(app)
+      .get(endpoint)
+      .set('x-user-id', userId);
+
+    expect(restoreRes.status).toBe(200);
+    expect(restoreRes.body.current_step).toBe(3);
+    expect(restoreRes.body.completed_steps).toEqual([0, 1, 2]);
+  });
+
+  test('PATCH rejects an invalid step index', async () => {
+    const res = await request(app)
+      .patch(endpoint)
+      .set('x-user-id', userId)
+      .send({
+        current_step: 7,
+        completed_steps: [0, 1, 2]
+      });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('PATCH rejects incorrect completed steps', async () => {
+    const res = await request(app)
+      .patch(endpoint)
+      .set('x-user-id', userId)
+      .send({
+        current_step: 3,
+        completed_steps: [0, 2]
+      });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('PATCH rejects outdated progress updates', async () => {
+    const firstRes = await request(app)
+      .patch(endpoint)
+      .set('x-user-id', userId)
+      .send({
+        current_step: 3,
+        completed_steps: [0, 1, 2]
+      });
+
+    expect(firstRes.status).toBe(200);
+
+    const outdatedRes = await request(app)
+      .patch(endpoint)
+      .set('x-user-id', userId)
+      .send({
+        current_step: 2,
+        completed_steps: [0, 1]
+      });
+
+    expect(outdatedRes.status).toBe(409);
+
+    const checkRes = await request(app)
+      .get(endpoint)
+      .set('x-user-id', userId);
+
+    expect(checkRes.body.current_step).toBe(3);
+  });
+
+  test('GET and PATCH require authentication', async () => {
+    const getRes = await request(app).get(endpoint);
+
+    expect(getRes.status).toBe(401);
+
+    const patchRes = await request(app)
+      .patch(endpoint)
+      .send({
+        current_step: 3,
+        completed_steps: [0, 1, 2]
+      });
+
+    expect(patchRes.status).toBe(401);
+  });
+});
