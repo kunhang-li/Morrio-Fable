@@ -30,3 +30,14 @@ CREATE TABLE IF NOT EXISTS media_items (
   uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (story_id) REFERENCES stories(id)
 );
+
+
+CREATE TABLE IF NOT EXISTS onboarding_progress (
+    user_id INTEGER PRIMARY KEY,
+    current_step INTEGER NOT NULL DEFAULT 0
+        CHECK (current_step BETWEEN 0 AND 4),
+    completed_steps TEXT NOT NULL DEFAULT '[]',
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);

@@ -3,20 +3,15 @@ export default function PromptCard({ prompt, userId, onNext, isLast, onComplete 
   const [response, setResponse] = useState('');
   const [saving, setSaving] = useState(false);
 
+
   async function handleSubmit(e) {
     e.preventDefault();
-  
     if (!response.trim() || saving) return;
-  
     setSaving(true);
-  
     try {
       const result = await fetch('/api/stories', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': String(userId)
-        },
+        headers: {'Content-Type': 'application/json','x-user-id': String(userId) },
         body: JSON.stringify({
           title: response.trim().slice(0, 60),
           content: response,
@@ -28,21 +23,21 @@ export default function PromptCard({ prompt, userId, onNext, isLast, onComplete 
         throw new Error('Failed to save story');
       }
   
-      setResponse('');
-  
       if (isLast) {
-        onComplete?.();
+        await onComplete?.();
       } else {
-        onNext?.();
+        await onNext?.();
       }
+
+      setResponse('');
     } catch (error) {
-      console.error('Story save failed:', error);
-      alert('Failed to save your response. Please try again.');
+      console.error('Failed to save onboarding response:', error);
+      alert('Unable to save your progress. Please try again.');
     } finally {
       setSaving(false);
     }
   }
-
+  
   return (
     <div style={{ border: '1px solid #ddd', borderRadius: 8, padding: 20, marginBottom: 16 }}>
       <p style={{ fontWeight: 600, marginBottom: 12 }}>{prompt.text}</p>

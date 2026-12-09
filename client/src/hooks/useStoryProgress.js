@@ -5,22 +5,46 @@ export default function useStoryProgress(total) {
   const [completed, setCompleted] = useState([]);
 
   const advance = useCallback(() => {
-    setCurrentStep((prev) => {
-      const next = prev + 1;
-      return next <= total ? next : prev;
-    });
-    setCompleted((prev) => {
-      const step = prev.length;
-      return prev.includes(step) ? prev : [...prev, step];
+    setCurrentStep(prev => Math.min(prev + 1, total));
+
+    setCompleted(prev => {
+      const nextStep = prev.length;
+      return prev.includes(nextStep)
+        ? prev
+        : [...prev, nextStep];
     });
   }, [total]);
 
-  const reset = useCallback(() => {
-    setCurrentStep(0);
-    setCompleted([]);
+  const restore = useCallback((progress, expectedTotal) => {
+    const step = progress.current_step;
+    const steps = progress.completed_steps;
+
+    if (
+      !Number.isInteger(expectedTotal) ||
+      expectedTotal <= 0 ||
+      !Number.isInteger(step) ||
+      step < 0 ||
+      step > expectedTotal ||
+      !Array.isArray(steps) ||
+      steps.length !== step ||
+      !steps.every((value, index) => value === index)
+    ) {
+      throw new Error('Invalid saved onboarding progress');
+    }
+
+    setCurrentStep(step);
+    setCompleted([...steps]);
   }, []);
 
-  const progressPercent = total > 0 ? Math.round((completed.length / total) * 100) : 0;
+  const reset = useCallback(() => {setCurrentStep(0); setCompleted([]);}, []);
 
-  return { currentStep, completed, advance, reset, progressPercent };
+  const progressPercent = total > 0? Math.round((completed.length / total) * 100): 0;
+  return {
+    currentStep,
+    completed,
+    advance,
+    restore,
+    reset,
+    progressPercent
+  };
 }
