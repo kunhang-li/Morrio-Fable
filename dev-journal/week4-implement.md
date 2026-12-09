@@ -1,36 +1,101 @@
-## Week 4 — Task 2: Onboarding Flow Implementation
+# Week 4 — Development Journal
 
-### What I Built
+## Task: Onboarding Flow — Full Implementation
 
-I implemented onboarding progress persistence using SQLite and two approved API endpoints:
+### 1. Development Summary
 
-- `GET /api/onboarding/progress` — retrieves saved onboarding progress.
-- `PATCH /api/onboarding/progress` — updates the user's current step and completed steps.
+This week, I worked on implementing the complete onboarding flow, building on the frontend scaffolding and API design from Week 3.
 
-I also connected these endpoints to the React frontend by updating `useStoryProgress.js` and `OnboardingFlow.jsx`.
+The main objective was to connect the React frontend with backend persistence so that users could leave onboarding and resume their progress when returning.
 
-Users can now complete onboarding steps, leave the application, and return without losing their completed progress. In particular, users who leave at Step 4 can resume directly at Step 4, satisfying Omar's critical acceptance criterion.
+Omar approved two endpoints:
 
-### Design Decisions
+- `GET /api/onboarding/progress`
+- `PATCH /api/onboarding/progress`
 
-I kept the progress indicator derived from the existing React hook instead of making additional API requests for visual updates.
+He also identified Step 4 resume behavior as a critical acceptance criterion.
 
-I also added input validation and prevented outdated progress updates from overwriting newer records.
+### 2. Implementation
 
-### Challenges and Solutions
+**Backend Development**
 
-One challenge was that onboarding initially started at Step 4 because the database already contained progress from earlier API testing. I verified the saved progress and reset the test user's record to confirm that new users correctly start at Step 1.
+I added an `onboarding_progress` table in SQLite to store each user's current step, completed steps, and last update time.
 
-Another challenge was coordinating frontend state with backend persistence. I resolved this by restoring saved progress during initialization and updating local state after successful PATCH requests.
+I implemented two API endpoints:
 
-### Testing
+- `GET /api/onboarding/progress` retrieves saved onboarding progress.
+- `PATCH /api/onboarding/progress` validates and saves updated progress.
 
-I manually tested the onboarding flow from Step 1 through Step 4 and confirmed that refreshing at Step 4 preserved the current step and previously completed steps.
+The PATCH endpoint checks that step numbers are valid, completed steps follow the correct sequence, and outdated updates do not overwrite newer progress.
 
-### GitHub Submission
+**Frontend Development**
 
-The implementation changes are intended for a Pull Request so Lena can review the frontend integration, backend persistence, and validation logic.
+I updated the following files:
 
-### What I Learned
+- `useStoryProgress.js` — Added the `restore()` function to restore saved progress.
+- `OnboardingFlow.jsx` — Connected the frontend to the GET and PATCH endpoints.
+- `PromptCard.jsx` — Improved asynchronous saving and error handling.
 
-This task improved my understanding of connecting React state management with persistent backend storage. I also learned how important it is to test returning-user behavior and handle asynchronous operations carefully.
+The progress indicator continues to calculate its percentage from the existing React hook without making extra requests for visual updates.
+
+### 3. Problems and Solutions
+
+**Problem 1: Onboarding Started at Step 4**
+
+During testing, I noticed that onboarding immediately displayed Step 4 instead of Step 1.
+
+After checking the database, I found that progress from an earlier API test had already been saved.
+
+**Solution:** I cleared the test user's onboarding progress and verified that a new session started at Step 1.
+
+**Problem 2: Restoring Progress Correctly**
+
+The frontend originally loaded saved progress but did not actually apply it to the React state.
+
+**Solution:** I added a `restore()` function and called it during onboarding initialization after retrieving the saved progress.
+
+**Problem 3: Asynchronous Progress Saving**
+
+Story submission and onboarding progress persistence require separate asynchronous operations.
+
+**Solution:** I updated the submission flow to wait for the progress update before clearing the response, improving error handling when a request fails.
+
+### 4. Testing and Validation
+
+I manually tested the onboarding flow:
+
+1. Started onboarding from Step 1.
+2. Completed Steps 1–3.
+3. Reached Step 4.
+4. Refreshed the browser.
+5. Confirmed that the application restored Step 4.
+6. Verified that previously completed steps remained saved.
+
+This confirmed the main Step 4 resume behavior required by Omar.
+
+### 5. Git and Version Control
+
+After completing the implementation, I committed the changes and pushed them to GitHub.
+
+During the push process, I encountered a non-fast-forward error because the remote `main` branch contained newer commits.
+
+I resolved this by pulling the remote changes, allowing Git to merge them, and then pushing the updated branch successfully.
+
+### 6. Remaining Work
+
+The following areas still need final verification:
+
+- Preventing duplicate Story creation if a Story POST succeeds but progress PATCH fails.
+- Handling the completed state after the final onboarding step.
+- Confirming whether partially entered Step 4 text must be restored.
+- Completing automated regression tests and formal code review.
+
+### 7. What I Learned
+
+This task helped me understand how frontend state management interacts with backend persistence.
+
+I learned that restoring application state is more complex than simply storing data because the frontend must initialize correctly and handle asynchronous requests.
+
+I also gained practical experience debugging SQLite state, integrating REST APIs, and resolving Git synchronization issues.
+
+The most important lesson was that a feature must work not only during its initial use, but also when users leave, refresh, or return later.
