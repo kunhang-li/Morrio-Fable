@@ -40,6 +40,50 @@ The audit identified opportunities to improve accessibility:
 - Announce save failures and status changes.
 - Improve feedback when loading or uploading media fails.
 - Review keyboard navigation and focus behavior.
+## Accessibility Implementation Examples
+
+### 1. Story Title Label
+
+Added an explicit label associated with the title input.
+
+```jsx
+<label htmlFor="story-title">Story title</label>
+<input id="story-title" ... />
+```
+
+### 2. Story Content Label
+
+Added an accessible label for the main writing area.
+
+```jsx
+<label htmlFor="story-content">Your story</label>
+<textarea id="story-content" ... />
+```
+
+### 3. Media Upload Label
+
+Added an associated label for the file upload control.
+
+```jsx
+<label htmlFor="story-media-upload">
+  Add an image to your story
+</label>
+<input id="story-media-upload" type="file" ... />
+```
+
+### 4. Accessible Error Feedback
+
+Added an alert role for upload errors.
+
+```jsx
+{uploadError && (
+  <p role="alert" style={{ color: 'red' }}>
+    {uploadError}
+  </p>
+)}
+```
+
+These changes improve input accessibility and provide clearer feedback for assistive technology users.
 
 ## 5. Component Scaffolding
 
