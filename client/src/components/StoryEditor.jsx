@@ -1,4 +1,3 @@
-
 import React, {
   useState,
   useEffect,
@@ -6,6 +5,9 @@ import React, {
   useCallback
 } from 'react';
 import MediaTimeline from './MediaTimeline';
+import EditorSaveStatus from './EditorSaveStatus';
+import EditorWritingGuidance from './EditorWritingGuidance';
+
 const AUTOSAVE_INTERVAL = 30000;
 const DEBOUNCE_DELAY = 500;
 export default function StoryEditor({
@@ -31,10 +33,9 @@ export default function StoryEditor({
   useEffect(() => {
     onStorySavedRef.current = onStorySaved;
   }, [onStorySaved]);
+
   useEffect(() => {
     if (!storyId) return;
-// New stories have no ID yet, so create the record on first autosave.
-// Reuse the generated ID to avoid creating duplicates on retries.
     storyIdRef.current = storyId;
     setActiveStoryId(storyId);
     if (String(createdHereRef.current) === String(storyId)) {
@@ -260,9 +261,11 @@ export default function StoryEditor({
   return (
     <div>
       <h2>Story Editor</h2>
-
+      <EditorWritingGuidance />
       <form onSubmit={handleSave}>
+        <label htmlFor="story-title">Story title</label>
         <input
+          id="story-title"
           value={title}
           onChange={(e) => handleChange('title', e.target.value)}
           placeholder="Story title"
@@ -274,8 +277,9 @@ export default function StoryEditor({
             boxSizing: 'border-box'
           }}
         />
-
+        <label htmlFor="story-content">Your story</label>
         <textarea
+        id="story-content"
           value={content}
           onChange={(e) => handleChange('content', e.target.value)}
           rows={8}
@@ -293,43 +297,20 @@ export default function StoryEditor({
         </button>
 
         {status && (
-          <span style={{
-            marginLeft: 12,
-            color: '#555',
-            fontSize: 13
-          }}>
+          <span
+            role={status === 'Saved' ? 'status' : 'alert'}
+            style={{marginLeft: 12, color: '#555', fontSize: 13
+            }}
+          >
             {status}
           </span>
         )}
       </form>
 
-      {saveStatus && (
-        <div style={{ marginTop: 12, fontSize: 13 }}>
-          {saveStatus === 'Save failed — click to retry' ? (
-            <button
-              type="button"
-              onClick={() => saveDraft(true)}
-              style={{
-                color: '#b91c1c',
-                border: 'none',
-                background: 'none',
-                cursor: 'pointer',
-                padding: 0
-              }}
-            >
-              {saveStatus}
-            </button>
-          ) : (
-            <span role="status" style={{
-              color: saveStatus === 'Saved just now'
-                ? '#15803d'
-                : '#555'
-            }}>
-              {saveStatus}
-            </span>
-          )}
-        </div>
-      )}
+      <EditorSaveStatus
+        status={saveStatus}
+        onRetry={() => saveDraft(true)}
+      />
 
       {activeStoryId && (
         <MediaTimeline
