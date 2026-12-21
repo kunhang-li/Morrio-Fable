@@ -162,6 +162,33 @@ describe('PATCH /api/stories/:id/draft', () => {
     expect(getRes.body.draft_content).toBe(draft);
     expect(getRes.body.content).toBe('Original content');
   });
+
+
+test('updates draft_content without changing the title', async () => {
+  const originalTitle = 'Autosave Test Story';
+  const newDraft = 'Updated draft for Week 6';
+
+  const patchRes = await request(app)
+    .patch(`/api/stories/${storyId}/draft`)
+    .set('x-user-id', '1')
+    .send({
+      draft_content: newDraft,
+      title: 'This title should not be applied'
+    });
+
+  expect(patchRes.status).toBe(200);
+  expect(patchRes.body.draft_content).toBe(newDraft);
+  expect(patchRes.body.title).toBe(originalTitle);
+
+  const getRes = await request(app)
+    .get(`/api/stories/${storyId}`)
+    .set('x-user-id', '1');
+
+  expect(getRes.status).toBe(200);
+  expect(getRes.body.draft_content).toBe(newDraft);
+  expect(getRes.body.title).toBe(originalTitle);
+});
+
 });
 
 
