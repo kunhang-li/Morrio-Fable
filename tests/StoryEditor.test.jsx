@@ -46,44 +46,40 @@ describe('StoryEditor autosave', () => {
   });
 
 
+
   test('saves draft after the 30-second interval', async () => {
+    jest.useFakeTimers();
     const { unmount } = render(
       <StoryEditor userId={1} storyId={1} />
     );
-  
-    await screen.findByDisplayValue('Original text');
-    fireEvent.change(screen.getByLabelText('Your story'), {
-      target: { value: 'Updated text' }
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
     });
 
-    unmount();
-    jest.useFakeTimers();
-    render(<StoryEditor userId={1} />);
+    expect(screen.getByDisplayValue('Original text')).toBeTruthy();
   
-    fireEvent.change(screen.getByLabelText('Your story'), {
-      target: { value: 'Updated text' }
-    });
+    fireEvent.change(screen.getByLabelText('Your story'), {target: { value: 'Updated text' } });
+
+    await act(async () => {jest.advanceTimersByTime(500);});
   
-    await act(async () => {
-      jest.advanceTimersByTime(500);
-    });
-    let patchCalls = fetchMock.mock.calls.filter(
-      ([, options]) => options?.method === 'PATCH'
-    );
+    const getPatchCalls = () =>
+      fetchMock.mock.calls.filter(
+        ([, options]) => options?.method === 'PATCH'
+      );
   
-    expect(patchCalls).toHaveLength(0);
-    await act(async () => {
-      jest.advanceTimersByTime(30000);
-    });
-    patchCalls = fetchMock.mock.calls.filter(
-      ([, options]) => options?.method === 'PATCH'
-    );
-    expect(patchCalls).toHaveLength(1);
-    expect(JSON.parse(patchCalls[0][1].body)).toEqual({
+    expect(getPatchCalls()).toHaveLength(0);
+    await act(async () => { jest.advanceTimersByTime(29499); });
+    expect(getPatchCalls()).toHaveLength(0);
+    await act(async () => { jest.advanceTimersByTime(1);});
+    expect(getPatchCalls()).toHaveLength(1);
+    const [, options] = getPatchCalls()[0];
+    expect(JSON.parse(options.body)).toEqual({
       draft_content: 'Updated text'
     });
+    unmount();
   });
-  
 
   test('cleans up the interval on unmount', async () => {
     const clearSpy = jest.spyOn(global, 'clearInterval');
