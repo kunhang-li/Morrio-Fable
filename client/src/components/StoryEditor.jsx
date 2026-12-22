@@ -115,9 +115,10 @@ export default function StoryEditor({
   }
 
   const saveDraft = useCallback(async (force = false) => {
-    if (busyRef.current || !dirtyRef.current) return;
+    if (busyRef.current) return;
+    const hasUnsavedContent = latestRef.current.content !== persistedRef.current.content;
+    if (!hasUnsavedContent) return;
     if (!force && !settledRef.current) return;
-
     busyRef.current = true;
     setSaveStatus('Saving...');
 
@@ -165,8 +166,7 @@ export default function StoryEditor({
           'x-user-id': String(userId)
         },
         body: JSON.stringify({
-          draft_content: snapshot.content,
-          title: snapshot.title.trim() || 'Untitled Story'
+          draft_content: snapshot.content
         })
       });
 
@@ -174,7 +174,7 @@ export default function StoryEditor({
         throw new Error('Draft save failed');
       }
 
-      persistedRef.current = snapshot;
+      persistedRef.current = { ...persistedRef.current, content: snapshot.content};
       dirtyRef.current = isDirty();
 
       setSaveStatus(
@@ -243,10 +243,8 @@ export default function StoryEditor({
       persistedRef.current = snapshot;
       dirtyRef.current = isDirty();
 
-      setStatus('Saved');
-      setSaveStatus(
-        dirtyRef.current ? 'Unsaved changes' : 'Saved just now'
-      );
+      setStatus(dirtyRef.current ? 'Unsaved changes' : 'Saved');
+      setSaveStatus( dirtyRef.current ? 'Unsaved changes' : 'Saved just now');
 
       if (onStorySavedRef.current) {
         onStorySavedRef.current(data.id);
