@@ -56,24 +56,15 @@ describe('MediaTimeline', () => {
         <MediaTimeline storyId={1} userId={1} />
       );
     });
-  
     const input = screen.getByLabelText(
       /Add an image to your story/i
     );
-  
-    fireEvent.change(input, {
-      target: { files: [file] }
-    });
-  
+    fireEvent.change(input, {  target: { files: [file] }});
     await waitFor(() => {
-      const postCalls = global.fetch.mock.calls.filter(
-        ([, options]) => options?.method === 'POST'
-      );
+      const postCalls = global.fetch.mock.calls.filter(([, options]) => options?.method === 'POST');
   
       expect(postCalls).toHaveLength(1);
-      expect(URL.revokeObjectURL).toHaveBeenCalledWith(
-        'blob:test-image'
-      );
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-image');
     });
   
     await waitFor(() => {
@@ -88,7 +79,6 @@ describe('MediaTimeline', () => {
     expect(postCalls[0][1].body.get('media_type')).toBe('image');
   });
   
-
   test('displays an error when upload fails', async () => {
     global.fetch.mockImplementation((url, options = {}) => {
       if (options.method === 'POST') {
