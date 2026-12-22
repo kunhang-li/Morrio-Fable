@@ -1,13 +1,19 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useRef } from 'react';
+
 export default function MediaTimeline({ storyId, userId }) {
   const [mediaItems, setMediaItems] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [failedFile, setFailedFile] = useState(null);
+
+  const uploadingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoadError('');
+
     fetch(`/api/stories/${storyId}/media`, {
       headers: { 'x-user-id': String(userId) }
     })
@@ -27,19 +33,27 @@ export default function MediaTimeline({ storyId, userId }) {
           setLoadError('Failed to load media.');
         }
       });
+
     return () => {
       cancelled = true;
     };
   }, [storyId, userId]);
 
-  async function handleUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file || uploading) return;
+  async function handleUpload(file) {
+    if (!file || uploadingRef.current) return;
+
+    uploadingRef.current = true;
     setUploading(true);
     setUploadError('');
-    const newItem = { id: `temp-${Date.now()}`, url: URL.createObjectURL(file),media_type: 'image'};
+
+    const newItem = {
+      id: `temp-${Date.now()}`,
+      url: URL.createObjectURL(file),
+      media_type: 'image'
+    };
 
     setMediaItems((prev) => [...prev, newItem]);
+
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -56,39 +70,62 @@ export default function MediaTimeline({ storyId, userId }) {
       }
 
       const saved = await res.json();
+
       setMediaItems((prev) => [
         ...prev.filter((item) => item.id !== newItem.id),
         saved
       ]);
 
+      setFailedFile(null);
+
     } catch (error) {
+      console.error('Media upload failed:', error);
+
       setMediaItems((prev) =>
         prev.filter((item) => item.id !== newItem.id)
       );
 
+      setFailedFile(file);
       setUploadError('Upload failed. Please try again.');
 
     } finally {
       URL.revokeObjectURL(newItem.url);
+      uploadingRef.current = false;
       setUploading(false);
-      e.target.value = '';
     }
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0];
+
+    if (file) {
+      handleUpload(file);
+    }
+
+    e.target.value = '';
+  }
+
+  function retryUpload() {
+    if (!failedFile || uploadingRef.current) return;
+    handleUpload(failedFile);
   }
 
   return (
     <div style={{ marginTop: 24 }}>
       <h3>Media Timeline</h3>
+
       <label
         htmlFor="story-media-upload"
         style={{ display: 'block', marginBottom: 8 }}
       >
         Add an image to your story
       </label>
+
       <input
         id="story-media-upload"
         type="file"
         accept="image/*"
-        onChange={handleUpload}
+        onChange={handleFileChange}
         disabled={uploading}
       />
 
@@ -106,6 +143,17 @@ export default function MediaTimeline({ storyId, userId }) {
         <p role="alert" style={{ color: 'red' }}>
           {uploadError}
         </p>
+      )}
+
+      {failedFile && (
+        <button
+          type="button"
+          disabled={uploading}
+          onClick={retryUpload}
+          style={{ marginTop: 8 }}
+        >
+          Retry Upload
+        </button>
       )}
 
       <div
