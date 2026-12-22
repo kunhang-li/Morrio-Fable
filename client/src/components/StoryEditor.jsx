@@ -259,7 +259,7 @@ export default function StoryEditor({
   return (
     <div>
       <h2>Story Editor</h2>
-      <EditorWritingGuidance />
+      <EditorWritingGuidance content={content} />
       <form onSubmit={handleSave}>
         <label htmlFor="story-title">Story title</label>
         <input
