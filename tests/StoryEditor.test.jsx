@@ -47,32 +47,21 @@ describe('StoryEditor autosave', () => {
 
 
 
+
   test('saves draft after the 30-second interval', async () => {
     jest.useFakeTimers();
-    const { unmount } = render(
-      <StoryEditor userId={1} storyId={1} />
-    );
+    const { unmount } = render( <StoryEditor userId={1} storyId={1} />);
     await act(async () => {
       await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
     });
-
     expect(screen.getByDisplayValue('Original text')).toBeTruthy();
-  
-    fireEvent.change(screen.getByLabelText('Your story'), {target: { value: 'Updated text' } });
-
+    fireEvent.change(screen.getByLabelText('Your story'), {target: { value: 'Updated text' }});
+    const getPatchCalls = () => fetchMock.mock.calls.filter( ([, options]) => options?.method === 'PATCH');
     await act(async () => {jest.advanceTimersByTime(500);});
-  
-    const getPatchCalls = () =>
-      fetchMock.mock.calls.filter(
-        ([, options]) => options?.method === 'PATCH'
-      );
-  
     expect(getPatchCalls()).toHaveLength(0);
-    await act(async () => { jest.advanceTimersByTime(29499); });
+    await act(async () => { jest.advanceTimersByTime(29499);});
     expect(getPatchCalls()).toHaveLength(0);
-    await act(async () => { jest.advanceTimersByTime(1);});
+    await act(async () => {jest.advanceTimersByTime(1);});
     expect(getPatchCalls()).toHaveLength(1);
     const [, options] = getPatchCalls()[0];
     expect(JSON.parse(options.body)).toEqual({
