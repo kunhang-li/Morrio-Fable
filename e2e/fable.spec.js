@@ -6,18 +6,46 @@ const prompts = Array.from({ length: 4 }, (_, i) => ({
   order_index: i + 1,
 }));
 
+
 async function mockOnboarding(page) {
+  let currentStep = 0;
+  let completedSteps = [];
+
   await page.route('**/api/prompts', route =>
-    route.fulfill({ json: prompts })
+    route.fulfill({ status: 200, json: prompts})
   );
+
+  await page.route('**/api/onboarding/progress', async route => {
+    const request = route.request();
+
+    if (request.method() === 'GET') {
+      return route.fulfill({ status: 200,
+        json: {current_step: currentStep, completed_steps: completedSteps}
+      });
+    }
+
+    if (request.method() === 'PATCH') {
+      const data = request.postDataJSON();
+      currentStep = data.current_step;
+      completedSteps = data.completed_steps;
+
+      return route.fulfill({
+        status: 200,
+        json: {current_step: currentStep, completed_steps: completedSteps}
+      });
+    }
+
+    return route.fulfill({ status: 405 });
+  });
 
   await page.route('**/api/stories', route =>
     route.fulfill({
       status: 201,
-      json: { id: 100, title: 'Test story' },
+      json: {id: 100, title: 'Test story'}
     })
   );
 }
+
 
 test('shows all four onboarding prompts before editor', async ({ page }) => {
   await mockOnboarding(page);
@@ -112,10 +140,6 @@ await page.getByRole('button', {
 await expect(
   page.getByRole('heading', { name: 'Media Timeline' })
 ).toBeVisible();
-await page.getByRole('button', {
-    name: 'Finish',
-    exact: true
-  }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: 'test.png',
     mimeType: 'image/png',
@@ -128,4 +152,22 @@ await page.getByRole('button', {
   await expect(
     page.getByText('image', { exact: true })
   ).toHaveCount(1);
+});
+
+
+test('E2E-02 restores onboarding progress after reload', async ({ page }) => {
+  await mockOnboarding(page);
+
+  await page.goto('/');
+
+  await expect(page.getByText('Step 1 of 4', { exact: true })).toBeVisible();
+
+  await page.locator('textarea').first().fill('My first answer');
+
+  await page.getByRole('button', {name: 'Next', exact: true}).click();
+
+  await expect(page.getByText('Step 2 of 4', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Step 2 of 4', { exact: true })).toBeVisible();
+  await expect( page.getByText('Step 1 of 4', { exact: true })).toHaveCount(0);
 });
